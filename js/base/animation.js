@@ -11,6 +11,7 @@ export default class Animation extends Sprite {
   constructor(imgSrc, width, height) {
     super(imgSrc, width, height);
 
+    // 当前动画是否播放中
     this.isPlaying = false; // 当前动画是否播放中
     this.loop = false; // 动画是否需要循环播放
     this.interval = 1000 / 60; // 每一帧的时间间隔
