@@ -1,90 +1,142 @@
 import DataBus, { SCENES } from '../databus';
-import {
-  cloudLogin,
-  getTodayDiary,
-  loadComments,
-  updatePlayer,
-} from '../state/cloudSave';
+import { cloudLogin, updatePlayer } from '../state/serverSave';
+import { drawBirdIcon } from '../utils/generatedAssets';
 
 const databus = new DataBus();
 
 export default class BirthScene {
   step = 0;
   birdName = '';
+  inputRect = { x: 24, y: 280, w: 0, h: 52 };
+  confirmRect = { x: 24, y: 350, w: 0, h: 46 };
+  inputing = false;
 
-  async onTouch() {
-    // step 0: 显示诞生文案，任意点击进入起名
+  async onTouch(event) {
     if (this.step === 0) {
       this.step = 1;
       return;
     }
 
-    // step 1: 在实际项目中这里应该弹出原生输入框收集鸟名。
-    // 为了框架演示，这里如果还没有名字，就给一个默认名。
-    if (!this.birdName) {
-      this.birdName = '无名信鸟';
+    const touch = event.touches && event.touches[0];
+    if (!touch) return;
+    const { clientX, clientY } = touch;
+
+    const inInput =
+      clientX >= this.inputRect.x &&
+      clientX <= this.inputRect.x + this.inputRect.w &&
+      clientY >= this.inputRect.y &&
+      clientY <= this.inputRect.y + this.inputRect.h;
+    if (inInput) {
+      await this.openNameInput();
+      return;
     }
 
-    await this.confirmName();
+    const inConfirm =
+      clientX >= this.confirmRect.x &&
+      clientX <= this.confirmRect.x + this.confirmRect.w &&
+      clientY >= this.confirmRect.y &&
+      clientY <= this.confirmRect.y + this.confirmRect.h;
+    if (inConfirm) {
+      await this.confirmName();
+      return;
+    }
+
   }
 
   async confirmName() {
+    const safeName = String(this.birdName || '').trim();
+    if (!safeName) {
+      wx.showToast({
+        title: '请先输入名字',
+        icon: 'none',
+      });
+      return;
+    }
+
     if (!databus.openid) {
-      const loginRes = await cloudLogin(this.birdName);
+      const loginRes = await cloudLogin(safeName);
       databus.setPlayer(loginRes.openid, loginRes.player);
     }
 
-    await updatePlayer(databus.openid, {
-      birdName: this.birdName,
-      createdAt: Date.now(),
-      loginCount: 1,
+    const player = await updatePlayer(databus.openid, {
+      birdName: safeName,
     });
 
-    const player = { ...(databus.player || {}), birdName: this.birdName };
     databus.setPlayer(databus.openid, player);
+    databus.goto(SCENES.BIRD_HOME);
+  }
 
-    const res = await getTodayDiary(player);
-    databus.setTodayDiary(res);
-    if (res.diaryId) {
-      const comments = await loadComments(res.diaryId);
-      databus.setComments(comments);
-    }
+  async openNameInput() {
+    if (this.inputing) return;
+    this.inputing = true;
 
-    if (res.isXiaoling && res.dayIndex) {
-      await updatePlayer(databus.openid, {
-        xiaolingProgress: res.dayIndex,
-        hasFinishedXiaolingIntro: res.dayIndex >= 7,
+    const res = await new Promise((resolve) => {
+      wx.showModal({
+        title: '给信鸟起个名字',
+        editable: true,
+        placeholderText: '请输入 1-12 个字',
+        content: this.birdName || '',
+        confirmText: '确定',
+        cancelText: '取消',
+        success: resolve,
+        fail: () => resolve({ confirm: false }),
       });
-    }
+    });
 
-    databus.goto(SCENES.FIRST_DIARY);
+    this.inputing = false;
+    if (!res || !res.confirm) return;
+    this.birdName = String(res.content || '').trim().slice(0, 12);
   }
 
   render(ctx) {
     const width = canvas.width;
     const height = canvas.height;
 
-    ctx.fillStyle = '#000000';
+    const g = ctx.createLinearGradient(0, 0, 0, height);
+    g.addColorStop(0, '#121012');
+    g.addColorStop(1, '#2a2028');
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = '#f5f0e6';
-    ctx.font = '18px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
     if (this.step === 0) {
-      ctx.fillText('“鸟奋挣出壳，蛋就是世界。谁若要诞生，就必须毁掉世界。”', 24, 80);
+      ctx.fillStyle = '#f5efe3';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('“鸟奋挣出壳，蛋就是世界。', 24, 90);
+      ctx.fillText('谁若要诞生，就必须毁掉世界。”', 24, 122);
       ctx.font = '14px sans-serif';
-      ctx.fillText('轻点屏幕，继续。', 24, 130);
+      ctx.fillStyle = '#d4c5b1';
+      ctx.fillText('轻点屏幕，继续。', 24, 176);
       return;
     }
 
-    ctx.fillText('你是那只信鸟。', 24, 80);
-    ctx.font = '16px sans-serif';
-    ctx.fillText('输入个鸟名告诉世界鸟来啦！', 24, 120);
+    drawBirdIcon(ctx, width / 2 - 20, 124, 64, '#fff0cb');
+
+    ctx.fillStyle = '#f5efe3';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('你是那只信鸟。', 24, 210);
+
     ctx.font = '14px sans-serif';
-    ctx.fillText(`当前鸟名：${this.birdName || '（示例：点击后由界面输入）'}`, 24, 160);
-    ctx.fillText('再次轻点屏幕，以当前名字诞生。', 24, 200);
+    ctx.fillStyle = '#dac8b0';
+    ctx.fillText('轻点输入框手动输入名字。', 24, 244);
+
+    this.inputRect = { x: 24, y: 280, w: width - 48, h: 56 };
+    ctx.fillStyle = 'rgba(255,247,232,0.94)';
+    ctx.fillRect(this.inputRect.x, this.inputRect.y, this.inputRect.w, this.inputRect.h);
+    ctx.strokeStyle = 'rgba(140,105,78,0.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(this.inputRect.x, this.inputRect.y, this.inputRect.w, this.inputRect.h);
+    ctx.fillStyle = '#533a2b';
+    ctx.font = '16px sans-serif';
+    ctx.fillText(this.birdName || '点击此处输入名字', 36, 300);
+
+    this.confirmRect = { x: 24, y: 350, w: width - 48, h: 46 };
+    ctx.fillStyle = '#a57954';
+    ctx.fillRect(this.confirmRect.x, this.confirmRect.y, this.confirmRect.w, this.confirmRect.h);
+    ctx.fillStyle = '#fff8ed';
+    ctx.font = '16px sans-serif';
+    ctx.fillText('确认诞生', width / 2 - 32, 364);
   }
 }
-

@@ -1,0 +1,15 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='1920' viewBox='0 0 1080 1920'>
+  <defs>
+    <linearGradient id='g' x1='0' y1='0' x2='0' y2='1'>
+      <stop offset='0%' stop-color='#f8f0e2'/>
+      <stop offset='100%' stop-color='#efe2cc'/>
+    </linearGradient>
+    <filter id='n'>
+      <feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>
+      <feColorMatrix type='saturate' values='0'/>
+      <feComponentTransfer><feFuncA type='table' tableValues='0 0.08'/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width='1080' height='1920' fill='url(#g)'/>
+  <rect width='1080' height='1920' filter='url(#n)'/>
+</svg>

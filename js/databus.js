@@ -1,30 +1,33 @@
 export const SCENES = Object.freeze({
   LOADING: 'LOADING',
-  BIRTH_INTRO: 'BIRTH_INTRO', // 首次黑屏+文案+起名
-  FIRST_DIARY: 'FIRST_DIARY', // 小凌第一篇
-  DAILY_DIARY: 'DAILY_DIARY', // 每日随机窗台
-  COMMENTS: 'COMMENTS', // 评论区
-  CODEX: 'CODEX', // 图鉴（预留）
+  BIRTH_INTRO: 'BIRTH_INTRO',
+  BIRD_HOME: 'BIRD_HOME',
+  WINDOW_SELECT: 'WINDOW_SELECT',
+  FIRST_DIARY: 'FIRST_DIARY',
+  DAILY_DIARY: 'DAILY_DIARY',
+  COMMENTS: 'COMMENTS',
 });
 
 let instance;
 
-/**
- * 整个信鸟小游戏的运行期状态。
- * 真正的持久化由云开发完成，这里只维护当次登录所需的数据。
- */
 export default class DataBus {
   frame = 0;
   scene = SCENES.LOADING;
 
   openid = '';
-  player = null; // 云端 players 文档
+  player = null;
 
   todayDiary = null;
   todayDiaryId = '';
+  todayCharacter = null;
+  todayPresets = [];
+  todayWindowCandidates = [];
+  selectedWindowIndex = -1;
+  landingDate = '';
   isXiaolingIntro = false;
 
   todayComments = [];
+  likeRemaining = 50;
 
   constructor() {
     if (instance) return instance;
@@ -44,14 +47,35 @@ export default class DataBus {
     this.player = player;
   }
 
-  setTodayDiary({ diary, diaryId, isXiaoling }) {
+  setTodayDiary({ diary, diaryId, character, isXiaoling, presets, landingDate }) {
     this.todayDiary = diary;
     this.todayDiaryId = diaryId;
+    this.todayCharacter = character || null;
     this.isXiaolingIntro = !!isXiaoling;
+    this.todayPresets = presets || [];
+    this.landingDate = landingDate || '';
+  }
+
+  setWindowCandidates(candidates) {
+    this.todayWindowCandidates = candidates || [];
+    this.selectedWindowIndex = -1;
+  }
+
+  selectWindowCandidate(index) {
+    if (!Array.isArray(this.todayWindowCandidates)) return false;
+    const picked = this.todayWindowCandidates[index];
+    if (!picked) return false;
+    this.selectedWindowIndex = index;
+    this.setTodayDiary(picked);
+    return true;
   }
 
   setComments(list) {
     this.todayComments = list || [];
   }
-}
 
+  setLikeRemaining(remaining) {
+    this.likeRemaining = Number.isFinite(remaining) ? remaining : 0;
+  }
+
+}

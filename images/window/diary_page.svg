@@ -1,0 +1,8 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='860' height='1320' viewBox='0 0 860 1320'>
+  <rect width='860' height='1320' fill='#f9f4ea'/>
+  <rect x='18' y='18' width='824' height='1284' fill='none' stroke='rgba(120,90,65,0.35)' stroke-width='2'/>
+  <g stroke='rgba(153,122,93,0.2)' stroke-width='1'>
+    <line x1='56' y1='180' x2='804' y2='180'/><line x1='56' y1='236' x2='804' y2='236'/><line x1='56' y1='292' x2='804' y2='292'/>
+    <line x1='56' y1='348' x2='804' y2='348'/><line x1='56' y1='404' x2='804' y2='404'/><line x1='56' y1='460' x2='804' y2='460'/>
+  </g>
+</svg>
